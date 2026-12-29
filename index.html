@@ -327,12 +327,20 @@ function view(dt,t){
   parts.forEach((q,i)=>{if(q.l>0){q.l-=dt*1.6;q.v.y-=6*dt;q.p.addScaledVector(q.v,dt)}const k=max(0,q.l)*.35;pm.setMatrixAt(i,mt.makeScale(k,k,k).setPosition(q.p))});pm.instanceMatrix.needsUpdate=true;
   // カメラ
   const wide=cam.aspect>1;let to,at;
-  if(pl){const D=wide?7.2:8.6;to=new T.Vector3(P.x+sin(yaw)*cos(pitch)*D,P.y+1.2+sin(pitch)*D,P.z+cos(yaw)*cos(pitch)*D);at=new T.Vector3(P.x-sin(yaw)*2.2,P.y+1.5,P.z-cos(yaw)*2.2)}
+  // プレイ中：左右・前後はほぼ遅れなしで追い、上下だけなめらかに。遅れには上限を付けて中央から外さない
+  if(pl){const D=wide?8.4:10.4;
+    if(hypot(P.x-foc.x,P.z-foc.z)>2.5||abs(P.y-foc.y)>5)jumped=true;
+    const near=(a,b,k,lim)=>clamp(damp(a,b,k,dt),b-lim,b+lim);
+    foc.set(near(foc.x,P.x,25,.2),near(foc.y,P.y,8,.8),near(foc.z,P.z,25,.2));
+    to=new T.Vector3(foc.x+sin(yaw)*cos(pitch)*D,foc.y+1+sin(pitch)*D,foc.z+cos(yaw)*cos(pitch)*D);at=new T.Vector3(foc.x-sin(yaw)*1.4,foc.y+1,foc.z-cos(yaw)*1.4)}
   else{const D=wide?3.7:4.3,ox=wide?-1.1:0;to=new T.Vector3(P.x+ox*.6,P.y+1.15,P.z+D);at=new T.Vector3(P.x+ox,P.y+(wide?1.05:1.15),P.z)}
-  if(snap){camP.copy(to);camA.copy(at);snap=false}else{const k=1-Math.exp(-(pl?9:4)*dt);camP.lerp(to,k);camA.lerp(at,k)}
+  // 場面の切り替えや再開のときだけ、前の位置からなめらかにつなぐ
+  if(mode!==camMode){jumped=!snap;camMode=mode}
+  if(snap){offP.set(0,0,0);offA.set(0,0,0);snap=false}else if(jumped){offP.copy(camP).sub(to);offA.copy(camA).sub(at)}
+  jumped=false;const k=Math.exp(-5*dt);offP.multiplyScalar(k);offA.multiplyScalar(k);camP.copy(to).add(offP);camA.copy(at).add(offA);
   cam.position.copy(camP);cam.lookAt(camA);sky.position.copy(cam.position);moon.lookAt(cam.position);
   if(msgT>0&&(msgT-=dt)<=0)$('msg').style.opacity=0;if(pl)$('time').textContent=fmt(P.t)}
-const camP=new T.Vector3(),camA=new T.Vector3();let snap=true;
+const camP=new T.Vector3(),camA=new T.Vector3(),offP=new T.Vector3(),offA=new T.Vector3(),foc=new T.Vector3();let snap=true,jumped=false,camMode=mode;
 const size=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect>1?48:58;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
 let last=0,acc=0,manual=false;
 function frame(now){requestAnimationFrame(frame);if(manual)return;const dt=min(.05,(now-last)/1000||0);last=now;readInput(dt);acc+=dt;while(acc>=1/120){step(1/120);acc-=1/120}view(dt,now/1000);R.render(scene,cam)}
@@ -340,7 +348,7 @@ requestAnimationFrame(frame);
 $('start').onclick=$('again').onclick=begin;$('start').disabled=false;$('start').textContent='はじめる';
 $('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'音 オフ':'音 オン';canvas.focus({preventScroll:true})};
 /* 動作確認用 */
-window.game={P,I,plats,foes,step,begin,get mode(){return mode},set spin(v){spin=v},manual(v){manual=v},draw(dt,t){view(dt,t);R.render(scene,cam)}};
+window.game={cam,THREE,P,I,plats,foes,step,begin,get mode(){return mode},set spin(v){spin=v},manual(v){manual=v},draw(dt,t){view(dt,t);R.render(scene,cam)}};
 }
 </script>
 </body>
