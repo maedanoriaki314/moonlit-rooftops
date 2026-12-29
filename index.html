@@ -5,8 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>月夜の屋根わたり</title>
 <meta name="claude:search" content="ブラウザで遊べる3Dアクションゲーム（プラットフォーマー）の試作品。白いシルクハットとマントのウーパールーパー紳士を操作し、月夜の屋根を走り、跳び、滑空して月の宝石を目指す全4ステージ。2段ジャンプと、飛行機のように操縦する滑空モードがある。敵は往復するランプ、飛ぶふくろう、追う番犬、撃つ大砲の4種類。スマホのタッチ、キーボード、ゲームパッドに対応。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<!-- ホーム画面アプリとオフラインの設定 -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="theme-color" content="#101a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="月夜の屋根">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
+/* 同梱フォント（使う文字だけに絞ったもの。SIL Open Font License） */
+@font-face{font-family:"Kaisei Decol";font-weight:700;font-display:swap;src:url(font-title.woff2) format("woff2")}
+@font-face{font-family:"Zen Maru Gothic";font-weight:500;font-display:swap;src:url(font-text.woff2) format("woff2")}
+@font-face{font-family:"Zen Maru Gothic";font-weight:700;font-display:swap;src:url(font-bold.woff2) format("woff2")}
 /* 夜の藍・象牙色・エラのピンク。夜の場面なので配色は1つに固定 */
 :root{--night:#101a3a;--ivory:#fff8ea;--pink:#f58fa3;--gold:#ffd98a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -35,7 +47,7 @@ button:focus-visible{outline:3px solid var(--ivory);outline-offset:3px}
 </style>
 <section class="screen" id="title">
   <header><h1>月夜の屋根わたり</h1><p>屋根から屋根へ跳び、月の宝石をいただこう。</p></header>
-  <footer><div id="stages" role="group" aria-label="ステージを選ぶ"></div><button id="start" disabled>読み込み中</button><button id="inv" class="sub"></button><small id="how"></small></footer>
+  <footer><div id="stages" role="group" aria-label="ステージを選ぶ"></div><button id="start" disabled>読み込み中</button><button id="inv" class="sub"></button><small id="how"></small><small id="off" role="status"></small></footer>
 </section>
 
 <style>
@@ -67,7 +79,7 @@ button:focus-visible{outline:3px solid var(--ivory);outline-offset:3px}
   <h2 id="gh"></h2><p id="res"></p><div class="acts"><button id="next">次のステージへ</button><button id="again" class="sub">もう一度</button><button id="home" class="sub">メニュー</button></div>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
 {
 const T=THREE,$=i=>document.getElementById(i),{sin,cos,PI,min,max,abs,hypot,sqrt}=Math;
@@ -480,6 +492,10 @@ $('start').onclick=$('again').onclick=()=>begin(cur);$('next').onclick=()=>begin
 const showInv=()=>{$('inv').textContent=invert?'滑空の上下：上で上昇':'滑空の上下：下で上昇（飛行機式）';$('stick').dataset.u=invert?'上昇':'急降下';$('stick').dataset.d=invert?'急降下':'上昇'};showInv();
 $('inv').onclick=()=>{invert=!invert;hints=0;try{localStorage.setItem('roof-inv',invert?'1':'0')}catch{}showInv()};
 $('snd').onclick=()=>{mute=!mute;$('snd').textContent=mute?'音 オフ':'音 オン';canvas.focus({preventScroll:true})};
+/* オフライン：ゲーム一式を端末に保存する（sw.js） */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  $('off').textContent=navigator.onLine?'オフライン用に保存中…':'';
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('off').textContent='保存済み：オフラインでも遊べます';navigator.storage?.persist?.().catch(()=>{})}).catch(()=>{$('off').textContent=''})}
 /* 動作確認用 */
 window.game={F,get yaw(){return yaw},set yaw(v){yaw=v},cam,THREE,P,I,STAGES,get plats(){return plats},get foes(){return foes},get balls(){return balls},pick,step,begin,get mode(){return mode},set spin(v){spin=v},manual(v){manual=v},draw(dt,t){view(dt,t);R.render(scene,cam)}};
 }
