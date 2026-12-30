@@ -1,6 +1,6 @@
 /* ゲーム一式を端末に保存し、通信がないときはそこから起動する。
    index.html だけを更新した場合も、次にオンラインで開いたときに新しい版へ入れ替わる。 */
-const PREFIX = 'moonlit-roofs-', CACHE = PREFIX + 'v2';
+const PREFIX = 'moonlit-roofs-', CACHE = PREFIX + 'v12';
 const FILES = ['index.html', 'three.min.js', 'manifest.json', 'icon-180.png', 'icon-512.png', 'font-title.woff2', 'font-text.woff2', 'font-bold.woff2'];
 const fresh = u => new Request(u, { cache: 'no-cache' });
 
